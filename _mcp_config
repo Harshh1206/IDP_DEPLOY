@@ -1,0 +1,19 @@
+# MCP Configuration File
+# ---------------------------------------------------------------
+# Set USE_REAL_MCP_SERVER=true to activate the MCP/SSE transport.
+# When true, mcp_client.py connects to gdrive_mcp_server.py over
+# HTTP/SSE instead of calling drive_service.py in-process.
+#
+# IMPORTANT: start gdrive_mcp_server.py BEFORE launching Streamlit
+#   python gdrive_mcp_server.py
+#   streamlit run main.py
+#
+# Or use the provided startup script:
+#   python start.py
+# ---------------------------------------------------------------
+
+USE_REAL_MCP_SERVER=true
+
+# MCP Server network settings
+MCP_SERVER_HOST=localhost
+MCP_SERVER_PORT=9000

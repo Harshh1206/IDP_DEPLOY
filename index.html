@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IDP — Intelligent Document Processor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+/* ── Theme variables ── */
+:root {
+  --bg:#f7f6f3; --surface:#ffffff; --surface-2:#fafaf8;
+  --border:#e8e4de; --border-2:#f0ede8;
+  --text:#1c1917; --text-2:#57534e; --text-3:#a8a29e;
+  --accent:#18181b; --accent-2:#3f3f46;
+  --blue:#2563eb; --blue-bg:#eff6ff; --blue-b:#dbeafe;
+  --green:#16a34a; --green-bg:#f0fdf4; --green-b:#bbf7d0;
+  --red:#dc2626; --red-bg:#fef2f2; --red-b:#fecaca;
+  --amber:#d97706; --amber-bg:#fffbeb;
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.05);
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.04);
+  --shadow-md:0 2px 8px rgba(0,0,0,0.08),0 8px 32px rgba(0,0,0,0.06);
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-xl:20px;
+  --transition:0.2s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="dark"] {
+  --bg:#0f0f10; --surface:#18181b; --surface-2:#1c1c1f;
+  --border:#2a2a2d; --border-2:#222224;
+  --text:#fafafa; --text-2:#a1a1aa; --text-3:#52525b;
+  --accent:#f4f4f5; --accent-2:#e4e4e7;
+  --blue:#60a5fa; --blue-bg:rgba(96,165,250,0.08); --blue-b:rgba(96,165,250,0.2);
+  --green:#4ade80; --green-bg:rgba(74,222,128,0.08); --green-b:rgba(74,222,128,0.2);
+  --red:#f87171; --red-bg:rgba(248,113,113,0.08); --red-b:rgba(248,113,113,0.2);
+  --amber:#fbbf24; --amber-bg:rgba(251,191,36,0.08);
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.4);
+  --shadow:0 1px 3px rgba(0,0,0,0.3),0 4px 16px rgba(0,0,0,0.2);
+  --shadow-md:0 2px 8px rgba(0,0,0,0.4),0 8px 32px rgba(0,0,0,0.3);
+}
+
+/* ── Base ── */
+html,body{height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;transition:background var(--transition),color var(--transition);}
+#root{height:100%;display:flex;}
+
+/* ── Layout ── */
+.layout{display:flex;width:100%;height:100vh;overflow:hidden;}
+.sidebar{width:260px;min-width:260px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:background var(--transition),border-color var(--transition);}
+.sidebar-inner{flex:1;overflow-y:auto;padding:20px 16px;}
+.sidebar-inner::-webkit-scrollbar{width:3px;}
+.sidebar-inner::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);transition:background var(--transition);}
+.topbar{padding:16px 28px 0;flex-shrink:0;}
+.content{flex:1;overflow-y:auto;padding:0 28px 28px;}
+.content::-webkit-scrollbar{width:3px;}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0.4)}50%{box-shadow:0 0 0 12px rgba(220,38,38,0)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dotBounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+@keyframes recordPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.7;transform:scale(1.08)}}
+
+.anim-fade-up{animation:fadeUp 0.3s ease forwards;}
+.anim-fade-in{animation:fadeIn 0.25s ease forwards;}
+.anim-scale-in{animation:scaleIn 0.25s ease forwards;}
+.anim-slide-right{animation:slideInRight 0.3s ease forwards;}
+.anim-slide-left{animation:slideInLeft 0.3s ease forwards;}
+
+/* ── Logo ── */
+.logo{display:flex;align-items:center;gap:10px;padding:4px 0 20px;animation:fadeIn 0.4s ease;}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--bg);font-size:15px;flex-shrink:0;transition:transform 0.2s ease;}
+.logo-icon:hover{transform:rotate(-8deg) scale(1.1);}
+.logo-text{font-size:13px;font-weight:700;letter-spacing:-0.025em;color:var(--text);line-height:1.2;}
+.logo-sub{font-size:10px;color:var(--text-3);}
+
+/* ── Section label ── */
+.section-label{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px;padding:0 2px;}
+
+/* ── Theme toggle ── */
+.theme-toggle{width:34px;height:34px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all var(--transition);}
+.theme-toggle:hover{background:var(--surface-2);border-color:var(--text-3);transform:scale(1.05);}
+
+/* ── Source tabs ── */
+.source-tabs{display:flex;background:var(--bg);border-radius:var(--r-sm);padding:3px;gap:2px;margin-bottom:14px;}
+.source-tab{flex:1;padding:6px 8px;border:none;background:transparent;border-radius:6px;font-family:inherit;font-size:12px;font-weight:500;color:var(--text-3);cursor:pointer;transition:all var(--transition);}
+.source-tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm);}
+.source-tab:hover:not(.active){color:var(--text-2);}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:all var(--transition);white-space:nowrap;}
+.btn:hover{background:var(--surface-2);border-color:var(--text-3);box-shadow:var(--shadow-sm);transform:translateY(-1px);}
+.btn:active{transform:scale(0.97);}
+.btn:disabled{opacity:0.45;cursor:not-allowed;transform:none;}
+.btn-primary{background:var(--accent);color:var(--bg);border-color:var(--accent);}
+.btn-primary:hover{opacity:0.88;}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-full{width:100%;}
+.btn-danger{color:var(--red);border-color:var(--red-b);background:var(--red-bg);}
+.btn-danger:hover{background:var(--red-b);}
+
+/* ── Record button ── */
+.btn-record{width:64px;height:64px;border-radius:50%;border:none;background:var(--accent);color:var(--bg);font-size:24px;cursor:pointer;transition:all 0.2s ease;box-shadow:var(--shadow-md);display:flex;align-items:center;justify-content:center;position:relative;}
+.btn-record::before{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--accent);opacity:0;transition:opacity 0.2s;}
+.btn-record:hover{transform:scale(1.08);box-shadow:0 6px 24px rgba(0,0,0,0.2);}
+.btn-record:hover::before{opacity:0.3;}
+.btn-record.recording{background:var(--red);animation:recordPulse 1.6s ease-in-out infinite;box-shadow:0 0 0 0 rgba(220,38,38,0.4);}
+.btn-record:active{transform:scale(0.95);}
+
+/* ── Drop zone ── */
+.drop-zone{border:1.5px dashed var(--border);border-radius:var(--r);padding:20px 14px;text-align:center;cursor:pointer;transition:all var(--transition);background:var(--bg);}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-bg);transform:scale(1.01);}
+.drop-zone p{font-size:12px;color:var(--text-3);margin-top:6px;}
+.drop-zone strong{font-size:13px;color:var(--text-2);}
+
+/* ── File items ── */
+.file-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--r-sm);background:var(--bg);margin-bottom:4px;animation:fadeUp 0.2s ease;transition:background var(--transition);}
+.file-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;animation:scaleIn 0.3s ease;}
+.file-name{font-size:12px;color:var(--text-2);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ── Drive ── */
+.drive-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:500;}
+.drive-badge.connected{background:var(--green-bg);color:var(--green);}
+.drive-badge.disconnected{background:var(--bg);color:var(--text-3);}
+.drive-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-2);border-radius:var(--r-sm);margin-bottom:4px;cursor:pointer;transition:all var(--transition);}
+.drive-file:hover{border-color:var(--border);background:var(--bg);}
+.drive-file.selected{border-color:var(--blue-b);background:var(--blue-bg);}
+.drive-file input{flex-shrink:0;accent-color:var(--blue);}
+.drive-file-name{font-size:12px;font-weight:500;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.drive-file-size{font-size:11px;color:var(--text-3);}
+
+/* ── Tabs ── */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;gap:0;}
+.tab{padding:10px 18px;border:none;background:transparent;font-family:inherit;font-size:13px;font-weight:500;color:var(--text-3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all var(--transition);}
+.tab:hover{color:var(--text-2);}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);}
+
+/* ── Page header ── */
+.page-header{padding:20px 0 16px;display:flex;align-items:center;justify-content:space-between;}
+.page-title{font-size:15px;font-weight:600;letter-spacing:-0.02em;}
+.page-meta{display:flex;gap:6px;flex-wrap:wrap;}
+.meta-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--border);font-size:11px;color:var(--text-3);font-weight:500;transition:all var(--transition);}
+.meta-tag:hover{color:var(--text-2);border-color:var(--text-3);}
+
+/* ── Chat ── */
+.chat-area{display:flex;flex-direction:column;gap:14px;padding-bottom:16px;}
+.message{display:flex;gap:10px;}
+.message.user{flex-direction:row-reverse;animation:slideInRight 0.25s ease;}
+.message.assistant{animation:slideInLeft 0.25s ease;}
+.msg-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;margin-top:2px;transition:transform 0.15s ease;}
+.msg-avatar:hover{transform:scale(1.1);}
+.message.user .msg-avatar{background:var(--accent);color:var(--bg);}
+.message.assistant .msg-avatar{background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);}
+.msg-bubble{max-width:72%;padding:11px 15px;border-radius:var(--r);font-size:13.5px;line-height:1.65;transition:box-shadow 0.15s;}
+.msg-bubble:hover{box-shadow:var(--shadow);}
+.message.user .msg-bubble{background:var(--accent);color:var(--bg);border-bottom-right-radius:4px;}
+.message.assistant .msg-bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--text);}
+.msg-bubble p{margin:0 0 6px;}
+.msg-bubble p:last-child{margin:0;}
+.msg-bubble strong{font-weight:600;}
+.msg-bubble ul{padding-left:18px;margin:4px 0;}
+.msg-bubble li{margin-bottom:3px;}
+.msg-bubble h3{font-size:13px;font-weight:600;margin:8px 0 4px;}
+
+/* ── Typing indicator ── */
+.typing{display:flex;gap:4px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);border-bottom-left-radius:4px;width:fit-content;}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--text-3);animation:dotBounce 1.4s ease-in-out infinite;}
+.typing span:nth-child(1){animation-delay:0s;}
+.typing span:nth-child(2){animation-delay:0.16s;}
+.typing span:nth-child(3){animation-delay:0.32s;}
+
+/* ── Sources ── */
+.sources{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;}
+.source-tag{font-size:10px;padding:2px 8px;border-radius:99px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-b);font-weight:500;animation:scaleIn 0.2s ease;}
+
+/* ── Chat input ── */
+.chat-input-area{display:flex;gap:8px;padding:14px 0 0;border-top:1px solid var(--border-2);background:var(--bg);}
+.chat-input{flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r);font-family:inherit;font-size:13.5px;background:var(--surface);color:var(--text);outline:none;resize:none;transition:all var(--transition);line-height:1.5;}
+.chat-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(24,24,27,0.06);}
+[data-theme="dark"] .chat-input:focus{box-shadow:0 0 0 3px rgba(244,244,245,0.06);}
+.chat-input::placeholder{color:var(--text-3);}
+
+/* ── Mode bar ── */
+.mode-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;animation:fadeIn 0.3s ease;}
+.mode-label{font-size:12px;color:var(--text-3);font-weight:500;}
+.mode-pills{display:flex;background:var(--bg);border-radius:var(--r-sm);padding:3px;gap:2px;}
+.mode-pill{padding:5px 12px;border:none;background:transparent;border-radius:6px;font-family:inherit;font-size:12px;font-weight:500;color:var(--text-3);cursor:pointer;transition:all var(--transition);}
+.mode-pill.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm);}
+.mode-pill:hover:not(.active){color:var(--text-2);}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow-sm);transition:all var(--transition);animation:fadeUp 0.3s ease;}
+.card:hover{box-shadow:var(--shadow);transform:translateY(-1px);}
+.card-label{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px;}
+.card-text{font-size:13.5px;line-height:1.7;color:var(--text);}
+.card-text p{margin-bottom:8px;}
+.card-text p:last-child{margin:0;}
+.card-text strong{font-weight:600;}
+.card-text ul{padding-left:18px;margin:6px 0;}
+.card-text li{margin-bottom:4px;}
+
+/* ── Voice ── */
+.voice-center{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 0 16px;}
+.voice-status{font-size:12px;color:var(--text-3);font-weight:500;transition:color 0.2s;}
+.voice-status.recording{color:var(--red);}
+.voice-waveform{display:flex;align-items:center;gap:3px;height:24px;}
+.voice-waveform span{width:3px;background:var(--red);border-radius:99px;animation:wave 1s ease-in-out infinite;}
+.voice-waveform span:nth-child(1){animation-delay:0s;height:6px;}
+.voice-waveform span:nth-child(2){animation-delay:0.1s;height:12px;}
+.voice-waveform span:nth-child(3){animation-delay:0.2s;height:18px;}
+.voice-waveform span:nth-child(4){animation-delay:0.3s;height:12px;}
+.voice-waveform span:nth-child(5){animation-delay:0.4s;height:6px;}
+@keyframes wave{0%,100%{transform:scaleY(0.5)}50%{transform:scaleY(1.2)}}
+
+/* ── Voice history ── */
+.voice-turn{padding:12px 16px;border-radius:var(--r);margin-bottom:8px;font-size:13px;line-height:1.7;animation:fadeUp 0.25s ease;}
+.voice-turn.user{background:var(--surface-2);color:var(--text-2);border-left:3px solid var(--border);}
+.voice-turn.ai{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--blue);color:var(--text);}
+.voice-turn-label{font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:6px;}
+.voice-turn.ai .voice-turn-label{color:var(--blue);}
+
+/* ── Summary ── */
+.summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:22px 24px;margin-bottom:20px;box-shadow:var(--shadow-sm);animation:fadeUp 0.3s ease;transition:all var(--transition);}
+.summary-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.summary-file{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+.summary-meta{font-size:11px;color:var(--text-3);margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border-2);display:flex;gap:12px;}
+.summary-content{font-size:13.5px;line-height:1.8;color:var(--text-2);}
+.summary-content strong{color:var(--text);font-weight:700;}
+.summary-content ul{padding-left:20px;margin:6px 0 12px;}
+.summary-content li{margin-bottom:5px;}
+.summary-content h3{font-size:13px;font-weight:700;margin:18px 0 6px;color:var(--text);padding-left:10px;border-left:3px solid var(--blue);}
+.summary-content p{margin-bottom:10px;}
+
+/* ── Empty state ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 20px;text-align:center;animation:fadeIn 0.4s ease;}
+.empty-icon{font-size:40px;margin-bottom:14px;opacity:0.35;animation:fadeUp 0.4s ease;}
+.empty-title{font-size:14px;font-weight:600;color:var(--text-2);margin-bottom:6px;}
+.empty-sub{font-size:12px;color:var(--text-3);line-height:1.65;max-width:240px;}
+
+/* ── Upload progress ── */
+.upload-item{display:flex;align-items:center;gap:8px;padding:7px 0;animation:fadeUp 0.2s ease;}
+.upload-name{font-size:11px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+
+/* ── Toasts ── */
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{padding:10px 16px;border-radius:var(--r);font-size:13px;font-weight:500;box-shadow:var(--shadow-md);animation:slideInRight 0.25s ease;max-width:300px;pointer-events:all;border:1px solid var(--border);}
+.toast.success{background:var(--surface);color:var(--green);border-color:var(--green-b);}
+.toast.error{background:var(--surface);color:var(--red);border-color:var(--red-b);}
+.toast.info{background:var(--surface);color:var(--text-2);}
+
+/* ── Misc ── */
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;}
+.divider{border:none;border-top:1px solid var(--border-2);margin:14px 0;}
+.search-row{display:flex;gap:6px;margin-bottom:10px;}
+.search-input{flex:1;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r-sm);font-family:inherit;font-size:12px;background:var(--surface);color:var(--text);outline:none;transition:border-color var(--transition);}
+.search-input:focus{border-color:var(--accent);}
+.search-input::placeholder{color:var(--text-3);}
+audio{width:100%;margin-top:10px;border-radius:var(--r-sm);}
+.auth-url-box{background:var(--blue-bg);border:1px solid var(--blue-b);border-radius:var(--r-sm);padding:10px 12px;margin:8px 0;}
+.auth-url-box p{font-size:11px;color:var(--text-2);margin-bottom:6px;}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border-2);}
+.stack-tags{display:flex;flex-wrap:wrap;gap:3px;}
+.stack-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:var(--bg);color:var(--text-3);border:1px solid var(--border-2);}
+.notice{background:var(--blue-bg);border:1px solid var(--blue-b);border-radius:var(--r-sm);padding:9px 12px;font-size:12px;color:var(--text-2);margin-bottom:12px;animation:fadeIn 0.3s ease;}
+a{color:var(--blue);text-decoration:none;}
+a:hover{text-decoration:underline;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── API helper ──────────────────────────────────────────────────────────────
+const api = async (url, opts = {}) => {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Request failed');
+  }
+  return res.json();
+};
+
+const fmtSize = b => b < 1024 ? `${b} B` : b < 1048576 ? `${(b/1024).toFixed(1)} KB` : `${(b/1048576).toFixed(1)} MB`;
+
+const renderMarkdown = (text) => {
+  if (!text) return '';
+  return text
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]+?<\/li>)(?!\s*<li>)/g, '<ul>$1</ul>')
+    .split('\n')
+    .map(l => (l.startsWith('<') ? l : l.trim() ? `<p>${l}</p>` : ''))
+    .join('');
+};
+
+// ── Toast ───────────────────────────────────────────────────────────────────
+const ToastCtx = React.createContext(null);
+const ToastProvider = ({ children }) => {
+  const [toasts, setToasts] = useState([]);
+  const show = useCallback((msg, type = 'info') => {
+    const id = Date.now() + Math.random();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3800);
+  }, []);
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      <div className="toast-wrap">
+        {toasts.map(t => <div key={t.id} className={`toast ${t.type}`}>{t.msg}</div>)}
+      </div>
+    </ToastCtx.Provider>
+  );
+};
+
+// ── Sidebar ─────────────────────────────────────────────────────────────────
+const Sidebar = ({ activeFiles, onFilesChange }) => {
+  const toast = React.useContext(ToastCtx);
+  const [sourceTab, setSourceTab] = useState('upload');
+  const [dragOver, setDragOver]   = useState(false);
+  const [uploadQueue, setUploadQueue] = useState([]);
+  const fileInput = useRef(null);
+
+  const [driveStatus, setDriveStatus] = useState({ authenticated: false, in_progress: false, url: null, done: false, error: null });
+  const [driveFiles, setDriveFiles]   = useState([]);
+  const [selected, setSelected]       = useState([]);
+  const [searching, setSearching]     = useState(false);
+  const [importing, setImporting]     = useState(false);
+  const [searchQ, setSearchQ]         = useState('');
+  const drivePolling = useRef(null);
+
+  useEffect(() => {
+    const poll = async () => {
+      try { setDriveStatus(await api('/api/gdrive/status')); } catch {}
+    };
+    poll();
+    drivePolling.current = setInterval(poll, 2000);
+    return () => clearInterval(drivePolling.current);
+  }, []);
+
+  const handleFiles = async (files) => {
+    const arr = Array.from(files).filter(f => f.name.endsWith('.pdf'));
+    if (!arr.length) { toast('Only PDF files are supported', 'error'); return; }
+    setUploadQueue(arr.map(f => ({ name: f.name, status: 'pending' })));
+    for (let i = 0; i < arr.length; i++) {
+      setUploadQueue(q => q.map((x,j) => j===i ? {...x, status:'uploading'} : x));
+      try {
+        const fd = new FormData(); fd.append('file', arr[i]);
+        const r = await api('/api/upload', { method: 'POST', body: fd });
+        setUploadQueue(q => q.map((x,j) => j===i ? {...x, status:'done'} : x));
+        toast(`${r.file_name} — ${r.chunks} chunks indexed`, 'success');
+        onFilesChange();
+      } catch (e) {
+        setUploadQueue(q => q.map((x,j) => j===i ? {...x, status:'error'} : x));
+        toast(e.message, 'error');
+      }
+    }
+    setTimeout(() => setUploadQueue([]), 2500);
+  };
+
+  const connectDrive = async () => {
+    try {
+      await api('/api/gdrive/auth', { method: 'POST' });
+      clearInterval(drivePolling.current);
+      drivePolling.current = setInterval(async () => {
+        const s = await api('/api/gdrive/status');
+        setDriveStatus(s);
+        if (s.done || s.authenticated) clearInterval(drivePolling.current);
+      }, 1000);
+    } catch (e) { toast(e.message, 'error'); }
+  };
+
+  const listDrive = async () => {
+    setSearching(true);
+    try { const r = await api('/api/gdrive/list'); setDriveFiles(r.files); setSelected([]); }
+    catch (e) { toast(e.message, 'error'); }
+    setSearching(false);
+  };
+
+  const searchDrive = async () => {
+    if (!searchQ.trim()) return;
+    setSearching(true);
+    try { const r = await api(`/api/gdrive/search?q=${encodeURIComponent(searchQ)}`); setDriveFiles(r.files); setSelected([]); }
+    catch (e) { toast(e.message, 'error'); }
+    setSearching(false);
+  };
+
+  const toggleSelect = f => setSelected(s => s.find(x => x.id === f.id) ? s.filter(x => x.id !== f.id) : [...s, f]);
+
+  const importFiles = async () => {
+    if (!selected.length) return;
+    setImporting(true);
+    try {
+      const r = await api('/api/gdrive/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files: selected }) });
+      toast(`Imported ${r.imported.length} file(s)`, 'success');
+      onFilesChange(); setSelected([]);
+    } catch (e) { toast(e.message, 'error'); }
+    setImporting(false);
+  };
+
+  const clearAll = async () => {
+    try { await api('/api/files/clear', { method: 'DELETE' }); onFilesChange(); toast('Cleared all documents', 'info'); }
+    catch (e) { toast(e.message, 'error'); }
+  };
+
+  return (
+    <div className="sidebar">
+      <div className="sidebar-inner">
+        <div className="logo">
+          <div className="logo-icon">📄</div>
+          <div><div className="logo-text">IDP</div><div className="logo-sub">Document Processor</div></div>
+        </div>
+
+        <div className="section-label">Sources</div>
+        <div className="source-tabs">
+          <button className={`source-tab ${sourceTab==='upload'?'active':''}`} onClick={()=>setSourceTab('upload')}>Upload</button>
+          <button className={`source-tab ${sourceTab==='drive'?'active':''}`}  onClick={()=>setSourceTab('drive')}>Drive</button>
+        </div>
+
+        {sourceTab === 'upload' && (
+          <div className="anim-fade-in">
+            <div className={`drop-zone ${dragOver?'drag-over':''}`}
+              onClick={()=>fileInput.current?.click()}
+              onDragOver={e=>{e.preventDefault();setDragOver(true)}}
+              onDragLeave={()=>setDragOver(false)}
+              onDrop={e=>{e.preventDefault();setDragOver(false);handleFiles(e.dataTransfer.files)}}>
+              <div style={{fontSize:24,marginBottom:6}}>📎</div>
+              <strong>Drop PDFs here</strong>
+              <p>or click to browse</p>
+            </div>
+            <input ref={fileInput} type="file" accept=".pdf" multiple style={{display:'none'}} onChange={e=>handleFiles(e.target.files)} />
+            {uploadQueue.map((f,i) => (
+              <div key={i} className="upload-item">
+                {f.status==='uploading' && <span className="spinner"/>}
+                {f.status==='done'      && <span style={{color:'var(--green)',fontSize:13}}>✓</span>}
+                {f.status==='error'     && <span style={{color:'var(--red)',fontSize:13}}>✗</span>}
+                {f.status==='pending'   && <span style={{color:'var(--text-3)',fontSize:13}}>·</span>}
+                <span className="upload-name">{f.name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {sourceTab === 'drive' && (
+          <div className="anim-fade-in">
+            <div style={{marginBottom:10}}>
+              <span className={`drive-badge ${driveStatus.authenticated?'connected':'disconnected'}`}>
+                {driveStatus.authenticated ? '● Connected' : '○ Not connected'}
+              </span>
+            </div>
+            {driveStatus.error && <p style={{fontSize:11,color:'var(--red)',marginBottom:6}}>{driveStatus.error}</p>}
+            {!driveStatus.authenticated && !driveStatus.in_progress && (
+              <button className="btn btn-primary btn-full btn-sm" onClick={connectDrive}>Connect Google Drive</button>
+            )}
+            {driveStatus.in_progress && !driveStatus.url && (
+              <div style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:'var(--text-3)'}}>
+                <span className="spinner"/> Waiting for auth…
+              </div>
+            )}
+            {driveStatus.url && (
+              <div className="auth-url-box">
+                <p>Complete Google sign-in:</p>
+                <a href={driveStatus.url} target="_blank" rel="noreferrer">
+                  <button className="btn btn-primary btn-full btn-sm">🔐 Sign in with Google</button>
+                </a>
+              </div>
+            )}
+            {driveStatus.authenticated && (
+              <>
+                <div className="search-row">
+                  <input className="search-input" placeholder="Search PDFs…" value={searchQ} onChange={e=>setSearchQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchDrive()} />
+                  <button className="btn btn-sm" onClick={searchDrive} disabled={searching}>{searching?<span className="spinner"/>:'↵'}</button>
+                </div>
+                <button className="btn btn-full btn-sm" onClick={listDrive} disabled={searching} style={{marginBottom:8}}>
+                  {searching?<><span className="spinner"/> Loading…</>:'List all PDFs'}
+                </button>
+                {driveFiles.length > 0 && (
+                  <div style={{maxHeight:180,overflowY:'auto'}}>
+                    {driveFiles.map(f=>(
+                      <div key={f.id} className={`drive-file ${selected.find(x=>x.id===f.id)?'selected':''}`} onClick={()=>toggleSelect(f)}>
+                        <input type="checkbox" readOnly checked={!!selected.find(x=>x.id===f.id)} onChange={()=>{}}/>
+                        <span className="drive-file-name">{f.name}</span>
+                        <span className="drive-file-size">{fmtSize(f.size||0)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {selected.length > 0 && (
+                  <button className="btn btn-primary btn-full btn-sm" onClick={importFiles} disabled={importing} style={{marginTop:8}}>
+                    {importing?<><span className="spinner"/> Importing…</>:`Import ${selected.length} file(s)`}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {activeFiles.length > 0 && (
+          <>
+            <hr className="divider" style={{marginTop:16}}/>
+            <div className="section-label">Active Documents</div>
+            {activeFiles.map((f,i) => (
+              <div key={f} className="file-item" style={{animationDelay:`${i*0.05}s`}}>
+                <div className="file-dot"/>
+                <span className="file-name">{f}</span>
+              </div>
+            ))}
+            <button className="btn btn-danger btn-full btn-sm" onClick={clearAll} style={{marginTop:8}}>Clear all</button>
+          </>
+        )}
+      </div>
+      <div className="sidebar-footer">
+        <div className="stack-tags">
+          {['Groq','Weaviate','MCP','LangGraph','Ollama'].map(t=>(
+            <span key={t} className="stack-tag">{t}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ── Chat Tab ─────────────────────────────────────────────────────────────────
+const ChatTab = ({ activeFiles }) => {
+  const toast = React.useContext(ToastCtx);
+  const [msgs, setMsgs]     = useState([]);
+  const [input, setInput]   = useState('');
+  const [mode, setMode]     = useState('normal');
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
+  const inputRef  = useRef(null);
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, loading]);
+
+  const send = async () => {
+    const text = input.trim();
+    if (!text || loading) return;
+    setInput('');
+    setMsgs(m => [...m, { role: 'user', content: text, sources: [] }]);
+    setLoading(true);
+    try {
+      const r = await api('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, mode }) });
+      setMsgs(m => [...m, { role: 'assistant', content: r.response, sources: r.sources || [] }]);
+    } catch (e) { toast(e.message, 'error'); setMsgs(m => m.slice(0,-1)); }
+    setLoading(false);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  const clearChat = async () => {
+    await api('/api/chat/clear', { method: 'DELETE' }); setMsgs([]);
+  };
+
+  if (!activeFiles.length) return (
+    <div className="empty">
+      <div className="empty-icon">💬</div>
+      <div className="empty-title">No documents loaded</div>
+      <div className="empty-sub">Upload PDFs or connect Google Drive from the sidebar to start chatting.</div>
+    </div>
+  );
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
+      <div className="mode-bar">
+        <span className="mode-label">Mode</span>
+        <div className="mode-pills">
+          <button className={`mode-pill ${mode==='normal'?'active':''}`}   onClick={()=>setMode('normal')}>Normal Q&A</button>
+          <button className={`mode-pill ${mode==='critique'?'active':''}`} onClick={()=>setMode('critique')}>Critique</button>
+        </div>
+        {msgs.length > 0 && <button className="btn btn-sm" onClick={clearChat} style={{marginLeft:'auto'}}>Clear</button>}
+      </div>
+
+      {mode === 'critique' && (
+        <div className="notice">🔍 <strong>Critique mode</strong> — AI will rigorously challenge your interpretations using document evidence.</div>
+      )}
+
+      <div className="chat-area" style={{flex:1,overflowY:'auto',marginBottom:0,minHeight:0}}>
+        {msgs.length === 0 && (
+          <div style={{textAlign:'center',padding:'50px 0',color:'var(--text-3)',fontSize:13,animation:'fadeIn 0.5s ease'}}>
+            Ask anything about your {activeFiles.length} loaded document{activeFiles.length>1?'s':''}…
+          </div>
+        )}
+        {msgs.map((m, i) => (
+          <div key={i} className={`message ${m.role}`} style={{animationDelay:`${i===msgs.length-1?0:0}s`}}>
+            <div className="msg-avatar">{m.role==='user'?'U':'AI'}</div>
+            <div>
+              <div className="msg-bubble" dangerouslySetInnerHTML={{__html: renderMarkdown(m.content)}}/>
+              {m.sources?.length > 0 && (
+                <div className="sources">
+                  {m.sources.map(s => <span key={s} className="source-tag">📄 {s}</span>)}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        {loading && (
+          <div className="message assistant">
+            <div className="msg-avatar">AI</div>
+            <div className="typing"><span/><span/><span/></div>
+          </div>
+        )}
+        <div ref={bottomRef}/>
+      </div>
+
+      <div className="chat-input-area">
+        <textarea ref={inputRef} className="chat-input" rows={1}
+          placeholder={mode==='critique' ? 'State your interpretation or argument…' : 'Ask anything about your documents…'}
+          value={input} onChange={e=>setInput(e.target.value)}
+          onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}
+          style={{minHeight:42,maxHeight:130}}/>
+        <button className="btn btn-primary" onClick={send} disabled={!input.trim()||loading} style={{padding:'10px 16px'}}>
+          {loading ? <span className="spinner" style={{borderTopColor:'var(--bg)',borderColor:'rgba(255,255,255,0.2)'}}/> : '↑'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ── Voice Tab ────────────────────────────────────────────────────────────────
+const VoiceTab = ({ activeFiles }) => {
+  const toast = React.useContext(ToastCtx);
+  const [mode, setMode]             = useState('debate');
+  const [recording, setRecording]   = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [mediaRecorder, setMR]      = useState(null);
+  const [transcript, setTranscript] = useState('');
+  const [response, setResponse]     = useState('');
+  const [audioB64, setAudioB64]     = useState('');
+  const [sources, setSources]       = useState([]);
+  const [history, setHistory]       = useState([]);
+
+  const modeInfo = {
+    debate:     '⚔️ Debate Mode — AI takes the opposing position and builds a rigorous, evidence-driven counter-argument using the document. Powered by the 70B model for maximum depth and articulation.',
+    discussion: '🔭 Deep Discussion Mode — AI explores ideas in a Socratic, multi-layered way — connecting themes, surfacing contradictions, and asking questions that push your thinking further.',
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      const mr = new MediaRecorder(stream);
+      mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        await processAudio(new Blob(chunks, { type: mr.mimeType || 'audio/webm' }), mr.mimeType || 'audio/webm');
+      };
+      mr.start();
+      setMR(mr); setRecording(true);
+    } catch { toast('Microphone access denied — allow microphone permission in your browser', 'error'); }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorder && recording) { mediaRecorder.stop(); setRecording(false); }
+  };
+
+  const processAudio = async (blob, mimeType) => {
+    setProcessing(true);
+    setTranscript(''); setResponse(''); setAudioB64(''); setSources([]);
+    try {
+      const fd = new FormData();
+      fd.append('audio', blob, 'recording.webm');
+      fd.append('mode', mode);
+      const r = await api('/api/voice', { method: 'POST', body: fd });
+      setTranscript(r.transcript);
+      setResponse(r.response);
+      setAudioB64(r.audio_b64);
+      setSources(r.sources || []);
+      setHistory(h => [...h, { role:'user', content:r.transcript }, { role:'assistant', content:r.response }]);
+    } catch (e) { toast(e.message, 'error'); }
+    setProcessing(false);
+  };
+
+  const clearVoice = async () => {
+    await api('/api/voice/clear', { method: 'DELETE' });
+    setHistory([]); setTranscript(''); setResponse(''); setAudioB64('');
+  };
+
+  if (!activeFiles.length) return (
+    <div className="empty">
+      <div className="empty-icon">🎙️</div>
+      <div className="empty-title">No documents loaded</div>
+      <div className="empty-sub">Load documents first, then start a voice session.</div>
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="mode-bar" style={{marginBottom:14}}>
+        <span className="mode-label">Mode</span>
+        <div className="mode-pills">
+          <button className={`mode-pill ${mode==='debate'?'active':''}`}     onClick={()=>setMode('debate')}>⚔️ Debate</button>
+          <button className={`mode-pill ${mode==='discussion'?'active':''}`} onClick={()=>setMode('discussion')}>🔭 Deep Discussion</button>
+        </div>
+        {history.length > 0 && <button className="btn btn-sm" onClick={clearVoice} style={{marginLeft:'auto'}}>Clear</button>}
+      </div>
+
+      <div style={{background:'var(--surface-2)',border:'1px solid var(--border-2)',borderRadius:'var(--r)',padding:'10px 14px',marginBottom:18,fontSize:12,color:'var(--text-2)'}}>
+        {modeInfo[mode]}
+      </div>
+
+      <div className="voice-center">
+        {recording && (
+          <div className="voice-waveform">
+            <span/><span/><span/><span/><span/>
+          </div>
+        )}
+        <button className={`btn-record ${recording?'recording':''}`}
+          onClick={recording ? stopRecording : startRecording}
+          disabled={processing}
+          title={recording ? 'Stop recording' : 'Start recording'}>
+          {processing ? '⏳' : recording ? '⏹' : '🎙️'}
+        </button>
+        <span className={`voice-status ${recording?'recording':''}`}>
+          {processing ? 'Processing your voice…' : recording ? 'Recording — click to stop' : 'Click to start speaking'}
+        </span>
+      </div>
+
+      {transcript && (
+        <div className="card">
+          <div className="card-label">You said</div>
+          <div style={{fontSize:13,color:'var(--text-2)',fontStyle:'italic',lineHeight:1.6}}>"{transcript}"</div>
+        </div>
+      )}
+
+      {response && (
+        <div className="card">
+          <div className="card-label">AI Response</div>
+          <div className="card-text" dangerouslySetInnerHTML={{__html: renderMarkdown(response)}}/>
+          {sources.length > 0 && (
+            <div className="sources" style={{marginTop:8}}>
+              {sources.map(s => <span key={s} className="source-tag">📄 {s}</span>)}
+            </div>
+          )}
+          {audioB64 && (
+            <audio controls autoPlay src={`data:audio/mp3;base64,${audioB64}`}/>
+          )}
+        </div>
+      )}
+
+      {history.length > 2 && (
+        <>
+          <hr className="divider"/>
+          <div className="section-label" style={{marginBottom:10}}>Conversation History</div>
+          {history.slice(0, -2).map((m, i) => (
+            <div key={i} className={`voice-turn ${m.role==='user'?'user':'ai'}`}>
+              <div className="voice-turn-label">{m.role==='user'?'You':'AI Response'}</div>
+              {m.role === 'user'
+                ? <div style={{fontStyle:'italic',color:'var(--text-2)'}}>&#8220;{m.content}&#8221;</div>
+                : <div dangerouslySetInnerHTML={{__html: renderMarkdown(m.content)}}/>
+              }
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+};
+
+// ── Summary Tab ──────────────────────────────────────────────────────────────
+const SummaryTab = ({ activeFiles }) => {
+  const toast = React.useContext(ToastCtx);
+  const [summaries, setSummaries] = useState([]);
+  const [loading, setLoading]     = useState(false);
+
+  const generate = async () => {
+    setLoading(true); setSummaries([]);
+    try { const r = await api('/api/summarize', { method: 'POST' }); setSummaries(r.summaries); }
+    catch (e) { toast(e.message, 'error'); }
+    setLoading(false);
+  };
+
+  if (!activeFiles.length) return (
+    <div className="empty">
+      <div className="empty-icon">📑</div>
+      <div className="empty-title">No documents loaded</div>
+      <div className="empty-sub">Load documents first to generate summaries.</div>
+    </div>
+  );
+
+  return (
+    <div>
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:20}}>
+        <button className="btn btn-primary" onClick={generate} disabled={loading}>
+          {loading ? <><span className="spinner" style={{borderTopColor:'var(--bg)',borderColor:'rgba(255,255,255,0.2)'}}/> Generating…</> : '📑 Generate Summaries'}
+        </button>
+        {summaries.length > 0 && <span style={{fontSize:12,color:'var(--text-3)'}}>{summaries.length} doc(s) summarized</span>}
+      </div>
+      {summaries.length === 0 && !loading && (
+        <div style={{textAlign:'center',padding:'30px 0',color:'var(--text-3)',fontSize:13,animation:'fadeIn 0.4s ease'}}>
+          Click "Generate Summaries" to analyze all loaded documents.
+        </div>
+      )}
+      {summaries.map((s, i) => (
+        <div key={s.file} className="summary-card" style={{animationDelay:`${i*0.08}s`}}>
+          <div className="summary-file">📄 {s.file}</div>
+          <div className="summary-meta">
+            <span>📊 {s.summary.split(' ').length} words</span>
+            <span>📋 {(s.summary.match(/\*\*[^*]+\*\*/g)||[]).length} sections</span>
+          </div>
+          <div className="summary-content" dangerouslySetInnerHTML={{__html: renderMarkdown(s.summary)}}/>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ── App ───────────────────────────────────────────────────────────────────────
+const App = () => {
+  const [tab, setTab]               = useState('chat');
+  const [activeFiles, setActiveFiles] = useState([]);
+  const [darkMode, setDarkMode]     = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
+  const refreshFiles = useCallback(async () => {
+    try { const r = await api('/api/files'); setActiveFiles(r.files); } catch {}
+  }, []);
+
+  useEffect(() => { refreshFiles(); }, [refreshFiles]);
+
+  return (
+    <ToastProvider>
+      <div className="layout">
+        <Sidebar activeFiles={activeFiles} onFilesChange={refreshFiles}/>
+        <div className="main">
+          <div className="topbar">
+            <div className="page-header">
+              <div>
+                <div className="page-title" style={{animation:'fadeUp 0.3s ease'}}>
+                  Intelligent Document Processor
+                </div>
+                <div style={{fontSize:12,color:'var(--text-3)',marginTop:2,animation:'fadeIn 0.5s ease'}}>
+                  {activeFiles.length > 0
+                    ? `${activeFiles.length} document${activeFiles.length>1?'s':''} loaded and ready`
+                    : 'No documents loaded'}
+                </div>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:8}}>
+                <div className="page-meta">
+                  <span className="meta-tag">LangGraph</span>
+                  <span className="meta-tag">MCP</span>
+                  <span className="meta-tag">Voice</span>
+                </div>
+                <button className="theme-toggle" onClick={()=>setDarkMode(d=>!d)} title="Toggle dark mode">
+                  {darkMode ? '☀️' : '🌙'}
+                </button>
+              </div>
+            </div>
+            <div className="tabs">
+              {[['chat','💬 Chat & Q&A'],['voice','🎙️ Voice'],['summary','📑 Summaries']].map(([key,label])=>(
+                <button key={key} className={`tab ${tab===key?'active':''}`} onClick={()=>setTab(key)}>{label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="content">
+            {tab==='chat'    && <ChatTab    key="chat"    activeFiles={activeFiles}/>}
+            {tab==='voice'   && <VoiceTab   key="voice"   activeFiles={activeFiles}/>}
+            {tab==='summary' && <SummaryTab key="summary" activeFiles={activeFiles}/>}
+          </div>
+        </div>
+      </div>
+    </ToastProvider>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
